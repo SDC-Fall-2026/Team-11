@@ -1,0 +1,81 @@
+-- Student profiles. One row per signed-in user.
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  major text,
+  year text,
+  completed_courses text[] default '{}',
+  current_courses text[] default '{}',
+  interests text[] default '{}',
+  role text default 'underclassman' check (role in ('underclassman', 'upperclassman')),
+  created_at timestamptz default now()
+);
+
+-- The CS courses we cover.
+create table public.courses (
+  code text primary key,
+  title text not null,
+  credits text,
+  terms_offered text,
+  source_url text,
+  checked_on date
+);
+
+-- Prerequisites. Same group_no = OR. Different group_no = AND.
+create table public.prereqs (
+  id bigint generated always as identity primary key,
+  course_code text not null,
+  group_no int not null,
+  option_code text not null
+);
+
+-- Major requirements.
+create table public.requirements (
+  id bigint generated always as identity primary key,
+  major text not null,
+  category text not null,
+  course_code text not null,
+  needed_count int default 1
+);
+
+-- Questions students post.
+create table public.questions (
+  id bigint generated always as identity primary key,
+  author_id uuid references auth.users(id) on delete set null,
+  course_code text,
+  title text not null,
+  body text,
+  created_at timestamptz default now()
+);
+
+-- Answers from upperclassmen (from the site or the Google Form).
+create table public.answers (
+  id bigint generated always as identity primary key,
+  question_id bigint references public.questions(id) on delete cascade,
+  author_id uuid references auth.users(id) on delete set null,
+  course_code text,
+  body text not null,
+  author_year text,
+  approved boolean default false,
+  source text default 'site' check (source in ('site', 'form')),
+  created_at timestamptz default now()
+);
+
+-- Pieces of web pages and answers the chatbot searches.
+create table public.chunks (
+  id bigint generated always as identity primary key,
+  content text not null,
+  source_url text,
+  source_type text check (source_type in ('official', 'student')),
+  course_code text,
+  embedding vector(1536)
+);
+
+-- Lock every table until we write rules that open it up.
+alter table public.profiles enable row level security;
+alter table public.courses enable row level security;
+alter table public.prereqs enable row level security;
+alter table public.requirements enable row level security;
+alter table public.questions enable row level security;
+alter table public.answers enable row level security;
+alter table public.chunks enable row level security;
