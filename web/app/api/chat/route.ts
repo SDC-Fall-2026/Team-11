@@ -24,7 +24,8 @@ Answer ONLY using the numbered sources given with the question.
 - Students are undergraduates. Leave out graduate/professional standing and Capstone Certificate routes unless the question asks about them.
 - For degree requirements or what to enroll in, remind the student to confirm with their academic advisor.
 - Keep answers short: a few sentences or a short list.
-- Do not cite sources for the reminder to talk to an advisor.`;
+- Do not cite sources for the reminder to talk to an advisor.
+- Sources that start with "Student reviews" are opinions from past students. Say "students say" when you use them, never present them as official rules, and never use them for prereqs or requirements.`;
 
 // Find course numbers in the question, like "CS 400" or "comp sci 354".
 function mentionedCourses(question: string): string[] {

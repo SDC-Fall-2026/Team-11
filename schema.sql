@@ -104,3 +104,7 @@ as $$
   order by c.embedding <=> query_embedding
   limit match_count;
 $$;
+
+alter table public.chunks drop constraint if exists chunks_source_type_check;
+alter table public.chunks add constraint chunks_source_type_check
+  check (source_type in ('official', 'student', 'community'));
