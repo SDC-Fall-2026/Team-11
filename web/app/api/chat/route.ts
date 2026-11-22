@@ -3,7 +3,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 
-
 const EMBED_MODEL = "gemini-embedding-001";
 const CHAT_MODEL = process.env.CHAT_MODEL || "gemini-3.7-flash";
 const COURSE_LIST_URL = "https://guide.wisc.edu/courses/comp_sci/";
@@ -17,7 +16,15 @@ type Chunk = {
 };
 
 // The rules Gemini has to follow. This is what keeps it honest.
-const RULES = `- If the sources don't answer the question, say you don't know, and suggest asking an academic advisor or posting the question for upperclassmen. Do not guess, and do not cite any sources in that case.`;
+const RULES = `You are PeerConnect's course helper for UW-Madison Computer Sciences students.
+Answer ONLY using the numbered sources given with the question.
+- Every answer that uses a source MUST cite it with single brackets, like [1] or [2], right after the fact it supports.
+- If the sources don't answer the question, say you don't know, and suggest asking an academic advisor or posting the question for upperclassmen. Do not guess, and do not cite any sources in that case.
+- Never make up course numbers, prerequisites, or requirements.
+- Students are undergraduates. Leave out graduate/professional standing and Capstone Certificate routes unless the question asks about them.
+- For degree requirements or what to enroll in, remind the student to confirm with their academic advisor.
+- Keep answers short: a few sentences or a short list.
+- Do not cite sources for the reminder to talk to an advisor.`;
 
 // Find course numbers in the question, like "CS 400" or "comp sci 354".
 function mentionedCourses(question: string): string[] {
@@ -98,7 +105,8 @@ export async function POST(req: Request) {
     const numbered = sources
       .map((c, i) => `[${i + 1}] (${c.source_url})\n${c.content}`)
       .join("\n\n");
-        // Try the main model first. If Gemini says it's busy (503) or rate-limited (429),
+
+    // Try the main model first. If Gemini says it's busy (503) or rate-limited (429),
     // wait a bit and try again, then fall back to lighter models.
     const models = [CHAT_MODEL, "gemini-3.7-flash", "gemini-3.5-flash-lite"]
       .filter((m, i, all) => all.indexOf(m) === i); // no duplicates
@@ -128,32 +136,37 @@ export async function POST(req: Request) {
     const answer =
       res.text?.trim() || "Sorry, I couldn't come up with an answer. Try asking a different way.";
 
-    // 5. Send back the answer and only the sources it actually cited, like [1] or [2, 5].
+    // 5. Send back only the sources the answer cited, like [1] or [2, 5].
+    // If it answered but forgot to cite, show the top 3 instead of none.
     const cited = new Set<number>();
     for (const m of answer.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)) {
       m[1].split(",").forEach((n) => cited.add(Number(n.trim())));
     }
+    const saidDontKnow = /\bI (don't|do not) know\b/i.test(answer);
+    const keep = (n: number) =>
+      cited.size > 0 ? cited.has(n) : !saidDontKnow && n <= 3;
+
     return Response.json({
       answer,
       sources: sources
         .map((c, i) => ({ c, n: i + 1 }))
-        .filter(({ n }) => cited.has(n))
+        .filter(({ n }) => keep(n))
         .map(({ c, n }) => ({
           n,
           url: c.source_url,
-        type: c.source_type,
-        course_code: c.course_code,
-      })),
+          type: c.source_type,
+          course_code: c.course_code,
+        })),
     });
   } catch (err) {
     console.error("chat error:", err);
     return Response.json(
-        {
-          error: "Something went wrong answering that. Try again in a minute.",
-          // only shows on your laptop, never on the live site
-          detail: process.env.NODE_ENV !== "production" ? String(err) : undefined,
-        },
-        { status: 500 }
+      {
+        error: "Something went wrong answering that. Try again in a minute.",
+        // only shows on your laptop, never on the live site
+        detail: process.env.NODE_ENV !== "production" ? String(err) : undefined,
+      },
+      { status: 500 }
     );
   }
 }
