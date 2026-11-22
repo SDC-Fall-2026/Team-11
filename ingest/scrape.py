@@ -49,6 +49,7 @@ def clean_text(html: str) -> tuple[str, str]:
 
     text = main.get_text("\n", strip=True)
     text = text.replace("\xa0", " ")  # non-breaking spaces -> normal spaces
+    text = text.replace("\u200b", "")  # remove invisible zero-width spaces
     text = re.sub(r"(^|\n)##\n", r"\1## ", text)  # join "##" with its heading
     text = re.sub(r"\n{3,}", "\n\n", text)      # squash big gaps
     return title, text.strip()
