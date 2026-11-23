@@ -72,6 +72,25 @@ def make_chunks(text: str) -> list[str]:
         chunks.append(buffer)
     return chunks
 
+# A course title line on the Guide, like "COMP SCI 400 — PROGRAMMING III"
+# or "COMP SCI/MATH 240 — INTRODUCTION TO DISCRETE MATHEMATICS".
+COURSE_TITLE_RE = re.compile(r"^[A-Z][A-Z &]*(?:/[A-Z &]+)*\s\d{3}\s*[—–-]\s*\S", re.M)
+
+
+def split_courses(text: str) -> list[str]:
+    """On a Guide course-list page, make one piece per course.
+
+    Returns [] if the page doesn't look like a course list, so the caller
+    can fall back to normal chunking.
+    """
+    starts = [m.start() for m in COURSE_TITLE_RE.finditer(text)]
+    if len(starts) < 20:
+        return []
+    pieces = []
+    for a, b in zip(starts, starts[1:] + [len(text)]):
+        course = text[a:b].strip()
+        pieces.extend(split_words(course))  # a very long course entry still gets split
+    return pieces
 
 def course_code(text: str):
     """Find the first CS course number in a piece, like 'CS 400', or None."""
@@ -123,7 +142,13 @@ def main() -> None:
     for f in files:
         page = json.loads(f.read_text())
         url, title = page["url"], page.get("title", "")
-        chunks = make_chunks(page["text"])
+        chunks = []
+        if "guide.wisc.edu/courses/" in url:
+            chunks = split_courses(page["text"])  # one piece per course
+            if not chunks:
+                print("   (couldn't find course titles, using normal splitting)")
+        if not chunks:
+            chunks = make_chunks(page["text"])
         print(f"{f.name}: {len(chunks)} pieces")
 
         # Remove this page's old pieces first, so running the script twice doesn't make copies.

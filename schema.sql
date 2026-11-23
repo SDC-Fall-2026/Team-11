@@ -79,3 +79,32 @@ alter table public.requirements enable row level security;
 alter table public.questions enable row level security;
 alter table public.answers enable row level security;
 alter table public.chunks enable row level security;
+
+create or replace function public.match_chunks(
+  query_embedding vector(1536),
+  match_count int default 5,
+  filter_type text default null
+)
+returns table (
+  id bigint,
+  content text,
+  source_url text,
+  source_type text,
+  course_code text,
+  similarity float
+)
+language sql stable
+set search_path = public, extensions
+as $$
+  select c.id, c.content, c.source_url, c.source_type, c.course_code,
+         1 - (c.embedding <=> query_embedding) as similarity
+  from public.chunks c
+  where c.embedding is not null
+    and (filter_type is null or c.source_type = filter_type)
+  order by c.embedding <=> query_embedding
+  limit match_count;
+$$;
+
+alter table public.chunks drop constraint if exists chunks_source_type_check;
+alter table public.chunks add constraint chunks_source_type_check
+  check (source_type in ('official', 'student', 'community'));

@@ -22,7 +22,7 @@ DELAY_SECONDS = 1.5  # wait between pages so we don't hammer UW's servers
 
 # Parts of a page that are menus, ads or code, not content.
 JUNK_TAGS = ["script", "style", "noscript", "nav", "header", "footer",
-             "form", "svg", "iframe", "button"]
+             "form", "svg", "iframe"]
 # Where the main content usually lives on guide.wisc.edu and cs.wisc.edu.
 MAIN_SELECTORS = "main, #textcontainer, .page_content, #content, article"
 
@@ -48,6 +48,8 @@ def clean_text(html: str) -> tuple[str, str]:
         h.insert_before("\n## ")
 
     text = main.get_text("\n", strip=True)
+    text = text.replace("\xa0", " ")  # non-breaking spaces -> normal spaces
+    text = text.replace("\u200b", "")  # remove invisible zero-width spaces
     text = re.sub(r"(^|\n)##\n", r"\1## ", text)  # join "##" with its heading
     text = re.sub(r"\n{3,}", "\n\n", text)      # squash big gaps
     return title, text.strip()
