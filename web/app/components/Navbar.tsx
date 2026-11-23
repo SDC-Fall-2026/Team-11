@@ -1,7 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
 import { useState } from "react";
+import SignOutButton from "../sign-out-button";
 
 const links = [
   { href: "/", label: "Home" },
@@ -33,6 +35,9 @@ export default function Navbar() {
               </Link>
             </li>
           ))}
+          <li>
+            <SignOutButton />
+          </li>
         </ul>
 
         {/* Phone menu button */}
@@ -61,6 +66,9 @@ export default function Navbar() {
               </Link>
             </li>
           ))}
+          <li className="py-2">
+            <SignOutButton />
+          </li>
         </ul>
       )}
     </header>

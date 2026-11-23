@@ -6,7 +6,6 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
 
-  // Check that Google returned an authorization code.
   if (!code) {
     return NextResponse.redirect(
       `${origin}/auth?error=auth-callback-failed`
@@ -15,7 +14,6 @@ export async function GET(request: Request) {
 
   const supabase = await createClient();
 
-  // Exchange the code for a Supabase sign-in session.
   const { error: exchangeError } =
     await supabase.auth.exchangeCodeForSession(code);
 
@@ -25,7 +23,6 @@ export async function GET(request: Request) {
     );
   }
 
-  // Get the signed-in user's information.
   const {
     data: { user },
     error: userError,
@@ -36,6 +33,7 @@ export async function GET(request: Request) {
   // Only allow UW email addresses.
   if (
     userError ||
+    !user ||
     !email ||
     !email.endsWith("@wisc.edu")
   ) {
@@ -46,6 +44,30 @@ export async function GET(request: Request) {
     );
   }
 
-  // Successful UW sign-in.
+  // Create a profile for new users.
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .upsert(
+      {
+        id: user.id,
+        display_name:
+          user.user_metadata?.full_name ??
+          user.user_metadata?.name ??
+          null,
+      },
+      {
+        onConflict: "id",
+        ignoreDuplicates: true,
+      }
+    );
+
+  if (profileError) {
+    console.error("Profile creation failed:", profileError);
+
+    return NextResponse.redirect(
+      `${origin}/auth?error=profile-creation-failed`
+    );
+  }
+
   return NextResponse.redirect(`${origin}/auth`);
 }
