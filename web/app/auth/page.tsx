@@ -1,4 +1,4 @@
-
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "../../lib/supabase/server";
 import SignInButton from "../sign-in-button";
@@ -27,6 +27,8 @@ export default function AuthPage({
 async function AuthPageContent({
   searchParams,
 }: AuthPageProps) {
+
+  await connection();
   const { error: errorCode } = await searchParams;
 
   const supabase = await createClient();

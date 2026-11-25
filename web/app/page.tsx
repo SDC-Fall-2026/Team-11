@@ -1,7 +1,11 @@
+
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 async function CourseList() {
+  await connection();
+
   const supabase = await createClient();
   const { data: courses, error } = await supabase
     .from("courses")
@@ -9,11 +13,17 @@ async function CourseList() {
     .order("code");
 
   if (error) {
-    return <p className="mt-4 text-red-600">Could not load courses: {error.message}</p>;
+    return (
+      <p className="mt-4 text-red-600">
+        Could not load courses: {error.message}
+      </p>
+    );
   }
+
   if (!courses || courses.length === 0) {
     return <p className="mt-4 text-gray-600">No courses found.</p>;
   }
+
   return (
     <ul className="mt-4 space-y-2">
       {courses.map((course) => (
@@ -33,7 +43,9 @@ export default function HomePage() {
         Placeholder: a short description of PeerConnect and a sign-in button
         will go here.
       </p>
+
       <h2 className="mt-8 text-xl font-semibold">Courses</h2>
+
       <Suspense fallback={<p className="mt-4 text-gray-500">Loading courses…</p>}>
         <CourseList />
       </Suspense>
