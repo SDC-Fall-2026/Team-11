@@ -6,7 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
-type Course = { code: string; title: string };
+type Course = {
+  code: string;
+  title: string;
+};
 
 type ExistingQuestion = {
   id: number;
@@ -37,7 +40,8 @@ export default function AskForm({
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [duplicate, setDuplicate] = useState<ExistingQuestion | null>(null);
+  const [duplicate, setDuplicate] =
+    useState<ExistingQuestion | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,7 +56,6 @@ export default function AskForm({
 
     setBusy(true);
 
-    // Check existing questions in this course.
     const { data: existing, error: searchError } = await supabase
       .from("questions")
       .select("id, title, created_at")
@@ -66,7 +69,9 @@ export default function AskForm({
     }
 
     const match = (existing ?? []).find(
-      (q) => normalizeQuestion(q.title) === normalizeQuestion(title)
+      (question) =>
+        normalizeQuestion(question.title) ===
+        normalizeQuestion(title)
     );
 
     if (match) {
@@ -102,94 +107,81 @@ export default function AskForm({
     "mt-1 w-full rounded-lg border px-3 py-3 text-base";
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 max-w-xl space-y-5 pb-10">
+    <form onSubmit={onSubmit} className="space-y-5">
       <div>
-        <label htmlFor="course" className="block text-sm font-medium">
+        <label htmlFor="course" className="font-medium">
           Course
         </label>
 
         <select
           id="course"
-          value={course}
-          onChange={(e) => {
-            setCourse(e.target.value);
-            setDuplicate(null);
-            setMessage("");
-          }}
           className={field}
+          value={course}
+          onChange={(e) => setCourse(e.target.value)}
+          required
         >
-          <option value="">Select a course</option>
+          <option value="">Choose a course</option>
 
-          {courses.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.code} — {c.title}
+          {courses.map((item) => (
+            <option key={item.code} value={item.code}>
+              {item.code} — {item.title}
             </option>
           ))}
         </select>
       </div>
 
       <div>
-        <label htmlFor="title" className="block text-sm font-medium">
+        <label htmlFor="title" className="font-medium">
           Question
         </label>
 
         <input
           id="title"
-          value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
-            setDuplicate(null);
-            setMessage("");
-          }}
-          placeholder="e.g. How heavy is the workload?"
           className={field}
-          maxLength={200}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="What would you like to ask?"
+          required
         />
       </div>
 
       <div>
-        <label htmlFor="body" className="block text-sm font-medium">
+        <label htmlFor="body" className="font-medium">
           Details (optional)
         </label>
 
         <textarea
           id="body"
+          className={field}
           value={body}
           onChange={(e) => setBody(e.target.value)}
+          placeholder="Add more details about your question..."
           rows={5}
-          className={field}
         />
       </div>
 
-      {duplicate && (
-        <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-4">
-          <p className="font-semibold text-yellow-900">
-            A question with the same title already exists!
-          </p>
-
-          <p className="mt-2 text-sm text-gray-800">
-            {duplicate.title}
-          </p>
-
-          <Link
-            href={`/questions/${duplicate.id}`}
-            className="mt-2 inline-block font-medium text-red-700 underline"
-          >
-            View existing discussion →
-          </Link>
-        </div>
+      {message && (
+        <p className="text-sm text-red-600">{message}</p>
       )}
 
-      {message && !duplicate && (
-        <p className="text-sm text-red-700">{message}</p>
+      {duplicate && (
+        <p className="text-sm">
+          A similar question already exists.{" "}
+          <Link
+            href={`/questions/${duplicate.id}`}
+            className="font-medium underline"
+          >
+            View existing question
+          </Link>
+        </p>
       )}
 
       <button
         type="submit"
-        disabled={busy || !course || !title.trim()}
-        className="w-full rounded-lg bg-red-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60 sm:w-auto"
+        disabled={busy}
+        className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white disabled:opacity-50"
       >
-        {busy ? "Checking..." : "Post question"}
+        {busy ? "Submitting..." : "Post Question"}
       </button>
     </form>
   );

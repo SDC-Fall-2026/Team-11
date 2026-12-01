@@ -125,3 +125,33 @@ create policy "update own profile" on public.profiles
   for update to authenticated
   using (auth.uid() = id)
   with check (auth.uid() = id);
+drop policy "post own question" on public.questions;
+create table public.usage_counts (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  kind text not null,
+  count int not null default 0,
+  primary key (user_id, day, kind)
+);
+alter table public.usage_counts enable row level security;
+
+create or replace function public.use_quota(p_user uuid, p_kind text, p_limit int)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_count int;
+begin
+  insert into public.usage_counts (user_id, day, kind, count)
+  values (p_user, (now() at time zone 'America/Chicago')::date, p_kind, 1)
+  on conflict (user_id, day, kind)
+  do update set count = usage_counts.count + 1
+  where usage_counts.count < p_limit
+  returning count into new_count;
+  return new_count is not null;
+end;
+$$;
+
+revoke execute on function public.use_quota(uuid, text, int) from public, anon, authenticated;
