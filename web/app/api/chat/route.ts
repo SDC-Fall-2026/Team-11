@@ -2,6 +2,7 @@
 // and gets back {"answer": "...", "sources": [...]}.
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
+import { guard } from "@/lib/guard";
 
 const EMBED_MODEL = "gemini-embedding-001";
 const CHAT_MODEL = process.env.CHAT_MODEL || "gemini-3.7-flash";
@@ -49,6 +50,8 @@ async function embedQuestion(ai: GoogleGenAI, question: string): Promise<number[
 }
 
 export async function POST(req: Request) {
+  const check = await guard("chat");
+  if ("response" in check) return check.response;
   // 1. Read the question.
   let message = "";
   try {
