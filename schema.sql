@@ -108,3 +108,21 @@ $$;
 alter table public.chunks drop constraint if exists chunks_source_type_check;
 alter table public.chunks add constraint chunks_source_type_check
   check (source_type in ('official', 'student', 'community'));
+alter table public.profiles enable row level security;
+
+drop policy if exists "read own profile" on public.profiles;
+drop policy if exists "insert own profile" on public.profiles;
+drop policy if exists "update own profile" on public.profiles;
+
+create policy "read own profile" on public.profiles
+  for select to authenticated
+  using (auth.uid() = id);
+
+create policy "insert own profile" on public.profiles
+  for insert to authenticated
+  with check (auth.uid() = id);
+
+create policy "update own profile" on public.profiles
+  for update to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
