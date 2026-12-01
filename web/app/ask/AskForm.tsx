@@ -1,12 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "../../lib/supabase/client";
 
 type Course = { code: string; title: string };
 
 export default function AskForm({ userId, courses }: { userId: string; courses: Course[] }) {
-  const supabase = createClient();
   const router = useRouter();
   const [course, setCourse] = useState("");
   const [title, setTitle] = useState("");
@@ -23,19 +21,16 @@ export default function AskForm({ userId, courses }: { userId: string; courses: 
     setBusy(true);
     setMessage("");
 
-    const { data, error } = await supabase
-      .from("questions")
-      .insert({
-        author_id: userId,
-        course_code: course,
-        title: title.trim(),
-        body: body.trim() || null,
-      })
-      .select("id")
-      .single();
+    // Send the question to our server route. It checks the question with Gemini before saving it.
+    const res = await fetch("/api/questions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: course, title: title.trim(), body: body.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
 
-    if (error || !data) {
-      setMessage(error?.message ?? "Could not post your question.");
+    if (!res.ok || !data.id) {
+      setMessage(data.error ?? "Could not post your question.");
       setBusy(false);
       return;
     }
