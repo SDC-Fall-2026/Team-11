@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -8,7 +9,7 @@ export default function ProfilePage() {
   return (
     <div>
       <h1 className="text-3xl font-bold">Profile</h1>
-
+      
       <Suspense fallback={<p className="mt-4">Loading profile...</p>}>
         <ProfileContent />
       </Suspense>

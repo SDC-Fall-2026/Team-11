@@ -1,3 +1,4 @@
+import DeleteAccountButton from "../DeleteAccountButton";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -39,5 +40,10 @@ async function EditContent() {
     supabase.from("courses").select("code, title").order("code"),
   ]);
 
-  return <ProfileForm userId={user.id} profile={profile} courses={courses ?? []} />;
+  return (
+    <>
+      <ProfileForm userId={user.id} profile={profile} courses={courses ?? []} />
+      <DeleteAccountButton />
+    </>
+  );
 }
