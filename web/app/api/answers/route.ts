@@ -101,7 +101,21 @@ export async function POST(req: Request) {
   }
 
   // 4. Their year comes from their profile, not the browser
-  const { data: profile } = await admin.from("profiles").select("year").eq("id", userId).maybeSingle();
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("year, completed_courses")
+    .eq("id", userId)
+    .maybeSingle();
+
+  // Same rule Sasha had: you can only answer about courses you've completed
+  const norm = (c: string) => c.toUpperCase().replace(/\s+/g, " ").trim();
+  const completed: string[] = (profile?.completed_courses ?? []).map(norm);
+  if (!completed.includes(norm(course))) {
+    return NextResponse.json(
+      { error: "You can only answer questions about courses you've completed. Add it to your profile first." },
+      { status: 400 }
+    );
+  }
 
   // 5. Ask Gemini. If it fails, a person reviews it.
   const verdict = await checkAnswer(course, questionTitle, text);

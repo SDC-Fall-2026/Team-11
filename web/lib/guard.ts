@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
-export const LIMITS = { chat: 40, recommend: 20, question: 10, answer: 20 } as const;
+export const LIMITS = { chat: 40, recommend: 20, question: 10, answer: 20, advice: 10 } as const;
 type Kind = keyof typeof LIMITS;
 
 const LIMIT_WORDS: Record<Kind, string> = {
@@ -10,6 +10,7 @@ const LIMIT_WORDS: Record<Kind, string> = {
   recommend: "recommendation loads",
   question: "questions",
   answer: "answers",
+  advice: "advice posts",
 };
 
 type GuardResult = { userId: string | null } | { response: NextResponse };

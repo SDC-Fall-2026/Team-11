@@ -81,21 +81,18 @@ export default function AskForm({
       return;
     }
 
-    const { data, error } = await supabase
-      .from("questions")
-      .insert({
-        author_id: userId,
-        course_code: course,
-        title: title.trim(),
-        body: body.trim() || null,
-      })
-      .select("id")
-      .single();
+    // Send it to our server route, which checks it with Gemini before saving
+    const res = await fetch("/api/questions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: course, title: title.trim(), body: body.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
 
     setBusy(false);
 
-    if (error || !data) {
-      setMessage(error?.message ?? "Could not post your question.");
+    if (!res.ok || !data.id) {
+      setMessage(data.error ?? "Could not post your question.");
       return;
     }
 
