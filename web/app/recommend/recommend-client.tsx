@@ -20,9 +20,17 @@ type Course = {
     text: string;
     authorYear: string | null;
   }[];
+  afterCurrent?: boolean;
+};
+
+type Pick = {
+  code: string;
+  title: string;
+  reason: string;
 };
 
 type RecommendationData = {
+  picks: Pick[];
   recommended: Course[];
   otherCourses: Course[];
   message?: string;
@@ -48,6 +56,11 @@ function CourseCard({
             {course.credits ? `${course.credits} credits` : ""}
             {course.termsOffered ? ` · Offered: ${course.termsOffered}` : ""}
           </p>
+          {course.afterCurrent && (
+            <p className="mt-1 text-xs text-gray-500">
+              After you finish your current courses
+            </p>
+          )}
         </div>
 
         <span
@@ -155,8 +168,7 @@ export default function RecommendClient() {
     setError("");
 
     try {
-      const response = await fetch("/api/reccomend", {
-        method: "POST",
+      const response = await fetch("/api/recommend", {        method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
@@ -211,13 +223,31 @@ export default function RecommendClient() {
 
   return (
     <div className="space-y-10">
+      {data.picks.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-bold text-gray-900">Top picks for you</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Picked by AI from the courses you can take. Double-check with your advisor.
+          </p>
+          <ol className="mt-5 space-y-3">
+            {data.picks.map((pick, index) => (
+              <li key={pick.code} className="rounded-xl border border-red-200 bg-red-50 p-5">
+                <h3 className="text-lg font-bold text-gray-900">
+                  {index + 1}. {pick.code}: {pick.title}
+                </h3>
+                <p className="mt-2 text-sm text-gray-700">{pick.reason}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section>
         <h2 className="text-2xl font-bold text-gray-900">
           Recommended Courses
         </h2>
         <p className="mt-1 text-sm text-gray-600">
-          Courses in your major's requirements for which your completed
-          courses satisfy the prerequisites recorded in PeerConnect.
+        Every course you meet the prerequisites for, based on your profile.
         </p>
 
         {data.recommended.length > 0 ? (
