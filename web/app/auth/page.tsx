@@ -1,3 +1,4 @@
+
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { createClient } from "../../lib/supabase/server";
@@ -76,9 +77,26 @@ async function AuthPageContent({
           <SignOutButton />
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-4 w-full">
           <p>You are not signed in.</p>
           <SignInButton />
+
+          {/* Privacy Note */}
+          <div className="mt-6 w-full max-w-lg border-t border-gray-200 pt-5">
+            <h2 className="mb-2 text-sm font-semibold text-gray-800">
+              🔒 Privacy Note
+            </h2>
+
+            <p className="text-xs leading-relaxed text-gray-500">
+              We store your name, Wisc email, major, year,
+              courses, and interests to personalize course
+              recommendations. We never collect or store grades
+              or GPA. Your questions and course-suggestion
+              requests are shared with a third-party AI provider
+              to generate responses. You can delete your account
+              at any time.
+            </p>
+          </div>
         </div>
       )}
     </main>
