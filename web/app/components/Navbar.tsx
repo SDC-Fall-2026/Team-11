@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -10,7 +9,7 @@ const links = [
   { href: "/profile", label: "Profile" },
   { href: "/recommend", label: "Suggestions" },
   { href: "/chat", label: "Chat" },
-  { href: "/ask", label: "Ask a question" },
+  { href: "/ask", label: "Ask or answer" },
 ];
 
 export default function Navbar() {
