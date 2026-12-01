@@ -86,32 +86,24 @@ export default function NewAdvicePage() {
 
     setBusy(true);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      router.push("/auth");
-      return;
-    }
-
-    const { error } = await supabase.from("advice_posts").insert({
-      author_id: user.id,
-      course_code: course,
-      title: title.trim(),
-      body: body.trim(),
-      approved: false,
+    const res = await fetch("/api/advice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: course, title: title.trim(), body: body.trim() }),
     });
+    const data = await res.json().catch(() => ({}));
 
     setBusy(false);
 
-    if (error) {
-      setMessage("Could not submit your advice: " + error.message);
+    if (!res.ok) {
+      setMessage(data.error ?? "Could not submit your advice.");
       return;
     }
 
     setMessage(
-      "Your advice was submitted and is waiting for approval."
+      data.status === "approved"
+        ? "Thanks! Your advice is posted."
+        : "Thanks! Your advice will show up once it's reviewed."
     );
 
     setCourse("");
