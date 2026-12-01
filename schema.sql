@@ -125,3 +125,4 @@ create policy "update own profile" on public.profiles
   for update to authenticated
   using (auth.uid() = id)
   with check (auth.uid() = id);
+drop policy "post own question" on public.questions;
