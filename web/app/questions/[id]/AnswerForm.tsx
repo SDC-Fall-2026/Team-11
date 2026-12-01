@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "../../../lib/supabase/client";
 
 export default function AnswerForm({
   questionId,
@@ -14,11 +13,10 @@ export default function AnswerForm({
   userId: string;
   authorYear: string | null;
 }) {
-  const supabase = createClient();
   const router = useRouter();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<"idle" | "done" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "approved" | "pending" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
   async function onSubmit(e: React.FormEvent) {
@@ -27,23 +25,20 @@ export default function AnswerForm({
     setBusy(true);
     setStatus("idle");
 
-    const { error } = await supabase.from("answers").insert({
-      question_id: questionId,
-      author_id: userId,
-      course_code: courseCode,
-      body: body.trim(),
-      author_year: authorYear,
-      approved: false, // saved as not approved
-      source: "site",
+    const res = await fetch("/api/answers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question_id: questionId, course_code: courseCode, body: body.trim() }),
     });
+    const data = await res.json().catch(() => ({}));
 
     setBusy(false);
-    if (error) {
-      setErrorMsg(error.message);
+    if (!res.ok) {
+      setErrorMsg(data.error ?? "Could not submit your answer.");
       setStatus("error");
     } else {
       setBody("");
-      setStatus("done");
+      setStatus(data.status === "approved" ? "approved" : "pending");
       router.refresh();
     }
   }
@@ -64,10 +59,13 @@ export default function AnswerForm({
       >
         {busy ? "Submitting..." : "Submit answer"}
       </button>
-      {status === "done" && (
-        <p className="text-green-700">Thanks! Your answer will show up once it&apos;s approved.</p>
+      {status === "approved" && (
+        <p className="text-green-700">Thanks! Your answer is posted.</p>
       )}
-      {status === "error" && <p className="text-red-700">Could not submit: {errorMsg}</p>}
+      {status === "pending" && (
+        <p className="text-green-700">Thanks! Your answer will show up once it&apos;s reviewed.</p>
+      )}
+      {status === "error" && <p className="text-red-700">{errorMsg}</p>}
     </form>
   );
 }
