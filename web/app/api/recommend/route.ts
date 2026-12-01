@@ -3,6 +3,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@/lib/supabase/server";
 import { computeEligibility } from "@/lib/eligibility";
+import { guard } from "@/lib/guard";
 
 const MODELS = [process.env.CHAT_MODEL || "gemini-3.7-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite"]
   .filter((m, i, all) => all.indexOf(m) === i);
@@ -82,11 +83,12 @@ export async function POST(req: Request) {
     major = typeof body.major === "string" && body.major.trim() ? body.major.trim() : "Computer Sciences";
   } else {
     // Real site: use the signed-in student's saved profile
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    const check = await guard("recommend");
+    if ("response" in check) return check.response;
+    if (!check.userId) {
       return NextResponse.json({ error: "Please sign in to see your recommendations." }, { status: 401 });
     }
+    const user = { id: check.userId };
     const { data: profile } = await admin
       .from("profiles")
       .select("major, completed_courses, current_courses, interests")

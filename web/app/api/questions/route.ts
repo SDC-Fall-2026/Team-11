@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@/lib/supabase/server";
+import { guard } from "@/lib/guard";
 
 const CHECK_MODEL = process.env.CHECK_MODEL || "gemini-3.5-flash-lite";
 
@@ -39,11 +40,12 @@ Details: ${body || "none"}`;
 
 export async function POST(req: Request) {
   // 1. Who is posting? (uses Sasha's sign-in)
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  const check = await guard("question");
+  if ("response" in check) return check.response;
+  if (!check.userId) {
     return NextResponse.json({ error: "Please sign in to ask a question." }, { status: 401 });
   }
+  const user = { id: check.userId };
 
   // 2. Read and clean the form
   let input: Record<string, unknown>;
