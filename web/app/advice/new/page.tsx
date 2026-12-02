@@ -110,7 +110,7 @@ export default function NewAdvicePage() {
     setTitle("");
     setBody("");
 
-    router.refresh();
+    setTimeout(() => router.push("/ask"), 1200);
   }
 
   const field =
